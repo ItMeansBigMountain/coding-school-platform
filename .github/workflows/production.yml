@@ -1,0 +1,246 @@
+name: Production
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: production-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # GATE 1: Quality — type-check + build
+  quality-gate:
+    name: Quality gate (type-check / build)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: app
+
+      - name: Type-check (tsc --noEmit)
+        run: npm run typecheck
+        working-directory: app
+
+      - name: Build web (expo export --platform web)
+        run: npm run build:web
+        working-directory: app
+
+      - name: Verify Expo web output
+        run: |
+          if [ ! -f app/dist/index.html ]; then
+            echo "ERROR: app/dist/index.html not found after expo export"
+            exit 1
+          fi
+          echo "Expo web export verified: $(wc -c < app/dist/index.html) bytes"
+
+      - name: Upload web build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-build-artifact
+          path: app/dist/
+          retention-days: 1
+
+  # GATE 2: Mobile-web — responsive viewport + interaction
+  mobile-web-gate:
+    name: Mobile-web gate (375 x 667 viewport + interaction)
+    runs-on: ubuntu-latest
+    needs: quality-gate
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download web build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: web-build-artifact
+          path: dist/
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright + deps
+        run: npx playwright install --with-deps chromium
+        working-directory: app
+
+      - name: Mobile viewport check (375 x 667)
+        run: node scripts/mobile-check.cjs
+        env:
+          BASE_URL: ${{ vars.STAGING_URL || 'https://algorithm-academy.vercel.app' }}
+          VIEWPORT_WIDTH: '375'
+          VIEWPORT_HEIGHT: '667'
+        working-directory: app
+
+      - name: Mobile interaction check (nav link click)
+        run: node scripts/mobile-interaction.cjs
+        env:
+          BASE_URL: ${{ vars.STAGING_URL || 'https://algorithm-academy.vercel.app' }}
+          VIEWPORT_WIDTH: '375'
+          VIEWPORT_HEIGHT: '667'
+        working-directory: app
+
+      - name: Upload mobile-web artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-web-check
+          path: |
+            app/mobile-viewport.json
+            app/mobile-interaction.json
+          retention-days: 5
+
+  # GATE 3: Desktop — viewport + functionality
+  desktop-gate:
+    name: Desktop gate (1440 x 900 viewport + key flows)
+    runs-on: ubuntu-latest
+    needs: quality-gate
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download web build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: web-build-artifact
+          path: dist/
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright + deps
+        run: npx playwright install --with-deps chromium
+        working-directory: app
+
+      - name: Desktop viewport check (1440 x 900)
+        run: node scripts/desktop-viewport.cjs
+        env:
+          BASE_URL: ${{ vars.STAGING_URL || 'https://algorithm-academy.vercel.app' }}
+          VIEWPORT_WIDTH: '1440'
+          VIEWPORT_HEIGHT: '900'
+        working-directory: app
+
+      - name: Desktop functionality check (key user flows)
+        run: node scripts/desktop-functionality.cjs
+        env:
+          BASE_URL: ${{ vars.STAGING_URL || 'https://algorithm-academy.vercel.app' }}
+          VIEWPORT_WIDTH: '1440'
+          VIEWPORT_HEIGHT: '900'
+        working-directory: app
+
+      - name: Upload desktop artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-check
+          path: |
+            app/desktop-viewport.json
+            app/desktop-functionality.json
+          retention-days: 5
+
+  # GATE 4: Gate summary + deploy blocker
+  gate-summary:
+    name: Gate summary (blocks deploy on failure)
+    runs-on: ubuntu-latest
+    needs: [quality-gate, mobile-web-gate, desktop-gate]
+    if: always()
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download all gate artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: '*'
+          path: gate-artifacts/
+          merge-multiple: true
+
+      - name: Compile gate report from artifacts
+        run: node scripts/compile-gate-report.cjs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+          SERVER_URL: ${{ github.server_url }}
+          WORKFLOW: ${{ github.workflow }}
+          RUN_NUMBER: ${{ github.run_number }}
+          QUALITY_RESULT: ${{ needs.quality-gate.result }}
+          MOBILE_RESULT: ${{ needs.mobile-web-gate.result }}
+          DESKTOP_RESULT: ${{ needs.desktop-gate.result }}
+
+      - name: Fail if any upstream gate failed
+        run: |
+          FAILED=""
+          for job in quality-gate mobile-web-gate desktop-gate; do
+            conclusion=$(gh api repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs \
+              --jq ".jobs[] | select(.name == \"$job\") | .conclusion" 2>/dev/null || echo "failure")
+            if [ "$conclusion" != "success" ]; then
+              echo "FAILURE: $job concluded as $conclusion"
+              FAILED="$FAILED $job"
+            fi
+          done
+          if [ -n "$FAILED" ]; then
+            echo "Deploy blocked - failed gates:$FAILED"
+            exit 1
+          fi
+          echo "All promotion gates passed. Proceeding to deploy."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload gate report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-report
+          path: docs/gate-report.md
+          retention-days: 30
+
+  # DEPLOY: runs only after all gates pass
+  build-and-deploy:
+    name: Build & deploy (production)
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.DEPLOY_URL || 'https://algorithm-academy.vercel.app' }}
+    needs: [quality-gate, mobile-web-gate, desktop-gate, gate-summary]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install
+        run: npm ci
+        working-directory: app
+
+      - name: Build web
+        run: npm run build:web
+        working-directory: app
+
+      - name: Deploy to Vercel (production)
+        run: npx vercel --prod --token=${{ secrets.VERCEL_TOKEN }}
+        working-directory: app
+        env:
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
