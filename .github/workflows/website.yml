@@ -14,7 +14,8 @@ concurrency:
 
 jobs:
   website:
-    runs-on: ubuntu-latest
+    # Playwright 1.57 does not provide a browser build for Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       CI: 'true'
