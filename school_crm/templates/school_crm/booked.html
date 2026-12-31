@@ -1,0 +1,7 @@
+{% extends "school_crm/base.html" %}
+{% block title %}Trial booked{% endblock %}
+{% block content %}
+<h1>Your trial is booked.</h1>
+<p>This preview saved the reservation. No email was sent, and no account was created.</p>
+<a href="{% url 'book-trial' %}">Return to booking</a>
+{% endblock %}

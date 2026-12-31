@@ -1,0 +1,22 @@
+{% extends "school_crm/base.html" %}
+{% block title %}Book a trial{% endblock %}
+{% block content %}
+<h1>Book a trial</h1>
+<p>No account needed. Use a sample parent or guardian email in this preview. Don’t enter child information.</p>
+{% if form.errors %}<div role="alert">{{ form.errors }}</div>{% endif %}
+{% if slots %}
+<form method="post">
+  {% csrf_token %}
+  <fieldset>
+    <legend>Available times (UTC)</legend>
+    {% for slot in slots %}
+    <label><input type="radio" name="slot" value="{{ slot.pk }}" required {% if form.slot.value|stringformat:"s" == slot.pk|stringformat:"s" %}checked{% endif %}> {{ slot.starts_at|date:"D, M j, Y · H:i" }} UTC</label>
+    {% endfor %}
+  </fieldset>
+  {{ form.guardian_email.label_tag }}{{ form.guardian_email }}
+  <button type="submit">Book this time</button>
+</form>
+{% else %}
+<p>No trial times are available right now.</p>
+{% endif %}
+{% endblock %}
