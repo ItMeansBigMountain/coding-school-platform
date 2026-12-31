@@ -18,8 +18,6 @@ jobs:
     timeout-minutes: 20
     env:
       CI: 'true'
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/school-chromium
-      INPUT_GATE_REPORT: ${{ runner.temp }}/school-input-report.json
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,6 +32,9 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Build and verify the exact web export
         working-directory: app
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/school-chromium
+          INPUT_GATE_REPORT: ${{ runner.temp }}/school-input-report.json
         run: |
           npm ci
           npm audit --audit-level high
