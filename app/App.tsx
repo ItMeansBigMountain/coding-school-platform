@@ -25,6 +25,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [hintIndex, setHintIndex] = useState(-1);
   const [validationMessage, setValidationMessage] = useState('');
+  const approvedEvidence = submissions.find(item => item.status === 'approved');
   const selected = useMemo(() => learnerLessons.find(item => item.id === selectedId) ?? firstLearnerLesson, [selectedId]);
 
   useEffect(() => {
@@ -78,7 +79,7 @@ export default function App() {
     setSubmissions(next);
     setValidationMessage('');
     await saveSubmissions(next);
-    Alert.alert('Saved offline', 'Your evidence is queued for teacher review.');
+    Alert.alert('Saved in this demo', 'No work was sent. Switch to Teacher to try reviewing it.');
   };
 
   const review = async (lessonId: string, status: Submission['status']) => {
@@ -104,7 +105,7 @@ export default function App() {
       </View>
       {role === 'learner' ? (
         <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-          <View style={styles.banner}><Text style={styles.bannerTitle}>Keep your streak alive</Text><Text style={styles.bannerText}>{submissions.length} lesson{submissions.length === 1 ? '' : 's'} completed · {submissions.filter(item => item.status === 'approved').length} teacher-approved</Text></View>
+          <View style={styles.banner}><Text style={styles.bannerTitle}>Your sample work</Text><Text style={styles.bannerText}>{submissions.length} sample submission{submissions.length === 1 ? '' : 's'} saved · {submissions.filter(item => item.status === 'approved').length} teacher-approved</Text></View>
           <Text style={styles.section}>Modules</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.lessonRow}>
             {learnerLessons.map((lesson, index) => (
@@ -126,7 +127,7 @@ export default function App() {
             <View style={styles.wordBank}>
               {wordBank.map(item => <Pressable key={item} accessibilityRole="button" accessibilityLabel={`Toggle word bank ${item}`} accessibilityState={{ selected: selectedBanks.includes(item) }} onPress={() => toggleBank(item)} style={[styles.bankChip, selectedBanks.includes(item) && styles.bankChipActive]}><Text style={[styles.bankText, selectedBanks.includes(item) && styles.bankTextActive]}>{item}</Text></Pressable>)}
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Ask the safe AI coach for a hint" accessibilityState={{ expanded: hintIndex >= 0 }} style={styles.hintButton} onPress={() => setHintIndex((hintIndex + 1) % safeHints.length)}><Text style={styles.hintButtonText}>Ask the safe AI coach for a hint</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Show a lesson hint" accessibilityState={{ expanded: hintIndex >= 0 }} style={styles.hintButton} onPress={() => setHintIndex((hintIndex + 1) % safeHints.length)}><Text style={styles.hintButtonText}>Show a lesson hint</Text></Pressable>
             {hintIndex >= 0 && <Text style={styles.hint}>Hint only — no answer: {safeHints[hintIndex]}</Text>}
             <Text style={styles.label}>Reflection</Text>
             <TextInput accessibilityLabel="Lesson reflection" multiline value={reflection} onChangeText={setReflection} placeholder="What did you try? What will you change next?" placeholderTextColor="#64748b" style={styles.reflection} />
@@ -156,8 +157,8 @@ export default function App() {
             <Text style={styles.check}>Concepts learned: loops, index/value tracing, safe reflection.</Text>
             <Text style={styles.check}>Current project: {selected.project}</Text>
             <Text style={styles.check}>Homework/next step: practice one found and one not-found search case.</Text>
-            <Text style={styles.check}>Upcoming session: Demo Tuesday 4:30 PM with Coach Riley.</Text>
-            <TextInput accessibilityLabel="Parent-safe weekly note" multiline value={submissions[0]?.reflection ? `Teacher note: ${submissions[0].reflection}` : 'Teacher note will appear after evidence is submitted.'} editable={false} style={styles.parentNote} />
+            <Text style={styles.check}>Upcoming sessions: No real schedule in this demo.</Text>
+            <TextInput accessibilityLabel="Parent-safe weekly note" multiline value={approvedEvidence ? `Reviewed learner reflection: ${approvedEvidence.reflection}` : 'No reviewed reflection to share yet.'} editable={false} style={styles.parentNote} />
           </View>
         </ScrollView>
       ) : (
@@ -172,7 +173,7 @@ export default function App() {
           <View style={styles.panel}>
             <Text style={styles.title}>Operational gates</Text>
             <Text style={styles.check}>☑ Teacher-reviewed mastery is separate from completion.</Text>
-            <Text style={styles.check}>☑ Safe AI stays hint-only and does not generate answers.</Text>
+            <Text style={styles.check}>☑ Lesson hints are prewritten; no AI service is called.</Text>
             <Text style={styles.check}>☑ Parent-safe progress export avoids private profile fields.</Text>
             <Text style={styles.check}>☑ Signed iOS and Android releases require owner Apple/Google credentials.</Text>
           </View>

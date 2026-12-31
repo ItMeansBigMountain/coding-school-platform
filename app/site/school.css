@@ -1,0 +1,53 @@
+:root { color-scheme: light; --paper: #faf8ef; --ink: #102522; --soft: #41534d; --line: #c4cec1; --mint: #ddf1e2; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.6 system-ui, sans-serif; }
+a { color: inherit; text-underline-offset: .22em; }
+a:hover { text-decoration-thickness: .15em; }
+:focus-visible { outline: 3px solid #216d53; outline-offset: 4px; }
+.skip { position: absolute; top: .75rem; left: .75rem; z-index: 1; padding: .5rem 1rem; background: white; transform: translateY(-200%); }
+.skip:focus { transform: none; }
+.wrap { width: min(100% - 2rem, 72rem); margin-inline: auto; }
+.masthead, .footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1.5rem; padding-block: 1rem; }
+.masthead { border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: .6rem; font-weight: 800; text-decoration: none; }
+.brand > span { display: grid; grid-auto-flow: column; place-content: center; background: var(--ink); color: white; width: 2.4rem; height: 2.4rem; border-radius: .55rem; font: 800 1.3rem ui-monospace, monospace; }
+.brand-dot { color: #9ce2ad; }
+nav, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1.25rem; }
+nav a, .actions a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 700; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 5vw, 5rem); padding-block: clamp(2.75rem, 8vw, 7rem); }
+.eyebrow, .number, figcaption > span { font: 700 .83rem/1.4 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+.eyebrow, .number { color: #285c49; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { text-wrap: balance; letter-spacing: -.055em; line-height: 1.04; }
+h1 { font-size: clamp(2.55rem, 5.8vw, 5.6rem); margin-block: .9rem 1.25rem; }
+h2 { font-size: clamp(2rem, 4vw, 3.65rem); margin-top: .65rem; scroll-margin-top: 1rem; }
+h3 { font-size: 1.25rem; line-height: 1.3; margin-block: .6rem; }
+.intro { color: var(--soft); max-width: 46ch; font-size: 1.14rem; }
+.actions { margin-top: 1.5rem; }
+.button { gap: .65rem; border-radius: .65rem; background: var(--ink); color: white; padding: .7rem 1rem; text-decoration: none; }
+.button:hover { background: #25483a; }
+.fine, .footer { color: var(--soft); font-size: .92rem; }
+.fine { margin-top: .85rem; }
+.example { margin: 0; padding: clamp(1rem, 3.4vw, 2.5rem); background: var(--ink); color: #dfebe2; border-radius: 1.4rem; }
+figcaption { display: grid; gap: .25rem; }
+figcaption > span { color: #9ce2ad; }
+figcaption strong { font-size: clamp(1.5rem, 3vw, 2.25rem); color: white; }
+.trace { list-style: none; padding: 0; margin-block: 1.5rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(.3rem, 1vw, .7rem); font-family: ui-monospace, monospace; }
+.trace li { text-align: center; display: grid; border: 1px solid #708a7a; border-radius: .55rem; padding-block: .35rem; }
+.trace li span { font-size: 1.4rem; font-weight: 800; }
+.trace .match { background: #9ce2ad; border-color: transparent; color: var(--ink); }
+.band { background: var(--mint); }
+.section { padding-block: clamp(2.5rem, 6vw, 5rem); }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin-top: 2rem; }
+.steps article { border-top: 1px solid #8aab99; padding-top: 1rem; }
+.steps p, details p { color: var(--soft); }
+.faq { display: grid; grid-template-columns: minmax(0, .6fr) minmax(0, 1fr); gap: 1.5rem; }
+details { border-top: 1px solid var(--line); }
+details:last-child { border-bottom: 1px solid var(--line); }
+summary { padding-block: .85rem; cursor: pointer; font-weight: 750; }
+details p { padding: 0 0 1rem; }
+.footer { border-top: 1px solid var(--line); }
+.demo-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; padding: .55rem 1rem; background: var(--ink); color: white; font-size: .92rem; }
+.demo-strip a { font-weight: 700; }
+.demo-strip a:focus-visible { outline-color: #9ce2ad; }
+@media (max-width: 48rem) { .hero, .steps, .faq { grid-template-columns: minmax(0, 1fr); } }

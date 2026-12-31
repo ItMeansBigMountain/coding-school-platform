@@ -1,44 +1,8 @@
-const fs = require('fs');
-const http = require('http');
-const os = require('os');
-const path = require('path');
+const { serveDist } = require('./serve-dist.cjs');
 const { chromium } = require('playwright');
 
 const requestedURL = process.env.SMOKE_URL;
-const distDir = path.resolve(__dirname, '..', 'dist');
 
-function contentType(filePath) {
-  if (filePath.endsWith('.html')) return 'text/html; charset=utf-8';
-  if (filePath.endsWith('.js')) return 'application/javascript; charset=utf-8';
-  if (filePath.endsWith('.json')) return 'application/json; charset=utf-8';
-  if (filePath.endsWith('.ico')) return 'image/x-icon';
-  return 'application/octet-stream';
-}
-
-async function serveDist() {
-  const server = http.createServer((request, response) => {
-    const url = new URL(request.url || '/', 'http://127.0.0.1');
-    const pathname = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
-    const filePath = path.resolve(distDir, `.${pathname}`);
-    if (!filePath.startsWith(distDir)) {
-      response.writeHead(403).end('Forbidden');
-      return;
-    }
-    fs.readFile(filePath, (error, data) => {
-      if (error) {
-        fs.readFile(path.join(distDir, 'index.html'), (fallbackError, fallback) => {
-          if (fallbackError) response.writeHead(404).end('Not found');
-          else response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(fallback);
-        });
-        return;
-      }
-      response.writeHead(200, { 'content-type': contentType(filePath) }).end(data);
-    });
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const address = server.address();
-  return { server, baseURL: `http://127.0.0.1:${address.port}/` };
-}
 
 async function expectVisible(page, text) {
   await page.getByText(text, { exact: false }).first().waitFor({ state: 'visible', timeout: 10000 });
@@ -46,11 +10,7 @@ async function expectVisible(page, text) {
 
 (async () => {
   const served = requestedURL ? { server: null, baseURL: requestedURL } : await serveDist();
-  const executablePath = process.env.CHROMIUM_PATH || [
-    path.join(os.homedir(), '.cache/ms-playwright/chromium-1234/chrome-linux64/chrome'),
-    path.join(os.homedir(), '.cache/ms-playwright/chromium-1200/chrome-linux64/chrome'),
-  ].find(candidate => fs.existsSync(candidate));
-  const browser = await chromium.launch({ headless: true, executablePath });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
   page.on('console', message => {
@@ -59,7 +19,7 @@ async function expectVisible(page, text) {
   page.on('pageerror', error => errors.push(error.message));
   page.on('dialog', dialog => dialog.accept());
 
-  await page.goto(served.baseURL, { waitUntil: 'networkidle' });
+  await page.goto(new URL('/classroom.html', served.baseURL).href, { waitUntil: 'networkidle' });
   await expectVisible(page, 'Learn by building');
   await expectVisible(page, 'Save evidence for teacher review');
   const sandboxCount = await page.locator('iframe[title="Secure coding sandbox preview"][sandbox=""]').count();

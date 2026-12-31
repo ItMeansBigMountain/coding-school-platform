@@ -2,6 +2,10 @@
 
 Coding school operations and product suite: teacher hiring plan, student progress app, coding community, worksheets, Scratch/Python material, and interactive story learning app.
 
+## School website
+
+The release export opens a static, mobile-friendly school introduction at `/` and the existing interactive classroom demo at `/classroom.html`. The demo stores sample work in the current browser. It does not enroll students, send work to teachers, or run learner code. See [school launch handoff](docs/SCHOOL-LAUNCH-HANDOFF.md) for business decisions and preview requirements.
+
 ## Definitive P0 product specification
 
 The current competitor-researched product specification is `COMPETITOR_RESEARCH_AND_PRODUCT_SPEC.md`. It defines the complete child-safe coding-class tool: teacher/student/parent/admin roles, rosters and scheduling, live classroom presence, teacher-reviewed submissions, syntax-only linting with no arbitrary code execution, fill-in-the-blank / typed-answer / word-bank / code-text activities, mastery metrics, AI-summary paste with local parser fallback, teacher training, curriculum authoring, and explicit non-goals.
@@ -40,7 +44,7 @@ This is a local domain/API implementation. The universal web/iOS/Android learner
 - Mobile-first learner modules, editable coding drafts, rubrics, reflection, progress, and accomplishment counts.
 - A teacher review queue where mastery approval remains separate from completion.
 - Offline persistence for lesson evidence and review state using AsyncStorage.
-- A hint-only safe AI coach that never completes the exercise for the learner.
+- Prewritten lesson hints; no AI service is called.
 - A script-free sandboxed web preview (`CodeRunner.web.tsx`) and native-friendly teacher-approved runner guidance (`CodeRunner.native.tsx`).
 - A demo admin release console for operational gates, missing check-ins, and no-real-student-data verification.
 - Demo-only learner data and no private profile fields.
@@ -49,15 +53,17 @@ Run and verify it:
 
 ```bash
 cd app
+npm ci
+npx playwright install chromium
 npm run typecheck
 npm run build:web
+npm run test:school
 npm run smoke:web
-npm run build:android
-npm run build:ios
-npm run web
+npm run gate:inputs
+python3 -m http.server 8080 --bind 127.0.0.1 --directory dist
 ```
 
-Static web output is written to `app/dist/`. Native exports verify Metro bundles for both platforms; signed store builds still require the corresponding Apple and Google developer credentials.
+Open `http://127.0.0.1:8080/` to view the assembled site. `npm run web` is still the Expo classroom development server, not the public homepage. Native exports (`npm run build:android`, `npm run build:ios`) are separate from website delivery; signed store builds still require the corresponding developer credentials.
 
 Release verification, browser smoke coverage, rollout blockers, and rollback notes are documented in `RELEASE_VERIFICATION.md`.
 
