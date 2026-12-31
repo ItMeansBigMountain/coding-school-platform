@@ -6,7 +6,11 @@ Coding school operations and product suite: teacher hiring plan, student progres
 
 The release export opens a static, mobile-friendly school introduction at `/` and the existing interactive classroom demo at `/classroom.html`. The demo stores sample work in the current browser. It does not enroll students, send work to teachers, or run learner code. See [school launch handoff](docs/SCHOOL-LAUNCH-HANDOFF.md) for business decisions and preview requirements.
 
-## Definitive P0 product specification
+## Trial booking and school CRM
+
+The Django/SQLite trial prototype and the rollout order for enrollment, lesson tracking, and student features are documented in [School CRM](docs/SCHOOL-CRM.md). The standalone demo uses synthetic data only.
+
+## Detailed learning product specification
 
 The current competitor-researched product specification is `COMPETITOR_RESEARCH_AND_PRODUCT_SPEC.md`. It defines the complete child-safe coding-class tool: teacher/student/parent/admin roles, rosters and scheduling, live classroom presence, teacher-reviewed submissions, syntax-only linting with no arbitrary code execution, fill-in-the-blank / typed-answer / word-bank / code-text activities, mastery metrics, AI-summary paste with local parser fallback, teacher training, curriculum authoring, and explicit non-goals.
 

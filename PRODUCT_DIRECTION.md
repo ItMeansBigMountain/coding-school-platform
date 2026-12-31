@@ -12,6 +12,10 @@ The product wedge is a child-safe coding-class operating system: rosters/schedul
 
 The current curriculum/product source of truth is `CURRICULUM_SOURCE_OF_TRUTH.md`. It supersedes scattered curriculum notes for implementation sequencing and requires the teacher mastery track before learner-facing Algorithm Academy workflows.
 
+## Enrollment and operations
+
+[School CRM](docs/SCHOOL-CRM.md) defines the SQLite-first trial-to-enrollment sequence and the staged rollout for learner progress, curriculum, moderated code sharing, and events. It takes precedence over older planning documents for this release order.
+
 ## Core roles
 
 - Students: lessons, examples, practice, quizzes, streaks, confidence checks.
