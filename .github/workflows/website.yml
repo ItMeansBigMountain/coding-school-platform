@@ -1,0 +1,52 @@
+name: School website CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: school-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/school-chromium
+      INPUT_GATE_REPORT: ${{ runner.temp }}/school-input-report.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Curriculum and role tests
+        run: python -m unittest discover -s tests -v
+      - name: Build and verify the exact web export
+        working-directory: app
+        run: |
+          npm ci
+          npm audit --audit-level high
+          npm run typecheck
+          npm run build:web
+          npx --no-install playwright install --with-deps --only-shell chromium
+          npm run test:school
+          npm run smoke:web
+          npm run gate:inputs
+      - name: Package the tested site for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: school-web-${{ github.sha }}
+          path: app/dist/
+          if-no-files-found: error
+          retention-days: 14

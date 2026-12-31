@@ -1,11 +1,9 @@
 const fs = require('fs');
-const http = require('http');
-const os = require('os');
+const { serveDist } = require('./serve-dist.cjs');
 const path = require('path');
 const { chromium } = require('playwright');
 
 const requestedURL = process.env.INPUT_GATE_URL || process.env.SMOKE_URL;
-const distDir = path.resolve(__dirname, '..', 'dist');
 const reportPath = path.resolve(process.env.INPUT_GATE_REPORT || path.join(__dirname, '..', 'input-quality-report.json'));
 
 const viewports = [
@@ -16,46 +14,7 @@ const viewports = [
   { name: 'wide-monitor', width: 1920, height: 1080 },
 ];
 
-function contentType(filePath) {
-  if (filePath.endsWith('.html')) return 'text/html; charset=utf-8';
-  if (filePath.endsWith('.js')) return 'application/javascript; charset=utf-8';
-  if (filePath.endsWith('.json')) return 'application/json; charset=utf-8';
-  if (filePath.endsWith('.ico')) return 'image/x-icon';
-  if (filePath.endsWith('.png')) return 'image/png';
-  return 'application/octet-stream';
-}
 
-async function serveDist() {
-  const server = http.createServer((request, response) => {
-    const url = new URL(request.url || '/', 'http://127.0.0.1');
-    const pathname = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
-    const filePath = path.resolve(distDir, `.${pathname}`);
-    if (!filePath.startsWith(distDir)) {
-      response.writeHead(403).end('Forbidden');
-      return;
-    }
-    fs.readFile(filePath, (error, data) => {
-      if (error) {
-        fs.readFile(path.join(distDir, 'index.html'), (fallbackError, fallback) => {
-          if (fallbackError) response.writeHead(404).end('Not found');
-          else response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(fallback);
-        });
-        return;
-      }
-      response.writeHead(200, { 'content-type': contentType(filePath) }).end(data);
-    });
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const address = server.address();
-  return { server, baseURL: `http://127.0.0.1:${address.port}/` };
-}
-
-function findChromium() {
-  return process.env.CHROMIUM_PATH || [
-    path.join(os.homedir(), '.cache/ms-playwright/chromium-1234/chrome-linux64/chrome'),
-    path.join(os.homedir(), '.cache/ms-playwright/chromium-1200/chrome-linux64/chrome'),
-  ].find(candidate => fs.existsSync(candidate));
-}
 
 async function expectVisible(page, text) {
   await page.getByText(text, { exact: false }).first().waitFor({ state: 'visible', timeout: 10000 });
@@ -130,7 +89,7 @@ async function runViewport(browser, baseURL, viewport) {
   page.on('pageerror', error => errors.push(error.message));
   page.on('dialog', dialog => dialog.accept());
 
-  await page.goto(baseURL, { waitUntil: 'networkidle' });
+  await page.goto(new URL('/classroom.html', baseURL).href, { waitUntil: 'networkidle' });
   await expectVisible(page, 'Learn by building');
   await assertFocusableControlSemantics(page);
   await assertNoHorizontalOverflow(page, viewport.name);
@@ -166,6 +125,8 @@ async function runViewport(browser, baseURL, viewport) {
 
   await saveEvidence.focus();
   await page.keyboard.press('Space');
+  await page.getByLabel('Switch to parent demo view').click();
+  await expectValue(page, 'Parent-safe weekly note', 'No reviewed reflection to share yet.');
   await page.getByLabel('Switch to teacher demo view').click();
   await expectVisible(page, 'Teacher review queue');
   await expectVisible(page, 'pasted a reflection');
@@ -202,7 +163,7 @@ async function runViewport(browser, baseURL, viewport) {
 
 (async () => {
   const served = requestedURL ? { server: null, baseURL: requestedURL } : await serveDist();
-  const browser = await chromium.launch({ headless: true, executablePath: findChromium() });
+  const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROMIUM_PATH });
   const results = [];
   try {
     for (const viewport of viewports) {
